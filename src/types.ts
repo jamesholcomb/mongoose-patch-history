@@ -1,3 +1,4 @@
+import { Operation } from 'fast-json-patch'
 import {
   ClientSession,
   Document,
@@ -16,6 +17,11 @@ export interface SchemaInclude {
   type: SchemaDefinitionProperty
   required?: boolean
   from?: string
+}
+
+/** Model with a Patches property */
+export interface PatchesModel<T> extends Model<T> {
+  Patches: Model<PatchData>
 }
 
 /** Plugin options passed by the user */
@@ -42,11 +48,7 @@ export interface ResolvedOptions {
 }
 
 /** JSON Patch operation type - includes _get for internal fast-json-patch operations */
-export interface PatchOperation {
-  op: 'add' | 'remove' | 'replace' | 'move' | 'copy' | 'test' | '_get'
-  path: string
-  value?: unknown
-  from?: string
+export type PatchOperation = Operation & {
   originalValue?: unknown
 }
 

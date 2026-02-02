@@ -1,5 +1,5 @@
 import assert from 'assert'
-import jsonpatch from 'fast-json-patch'
+import { applyPatch, compare } from 'fast-json-patch'
 import {
   camelCase,
   dropRightWhile,
@@ -30,6 +30,9 @@ import {
   mergeQueryConditionsWithUpdate,
   toJSON
 } from './utils'
+
+// Re-export jsonpatch
+export { applyPatch, compare } from 'fast-json-patch'
 
 // Re-export types
 export * from './types'
@@ -129,7 +132,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
       .sort({ date: 1 })
       .exec()
       .then(
-        (patches: PatchData[]): Promise<PatchHistoryDocument> =>
+        (patches): Promise<PatchHistoryDocument> =>
           new Promise((resolve, reject) => {
             // patch doesn't exist
             const patchIds = patches.map((p) => p._id?.toString())
@@ -138,10 +141,9 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
             }
 
             // get all patches that should be applied
-            const apply: PatchData[] = dropRightWhile(
+            const apply = dropRightWhile(
               patches,
-              (patch: PatchData): boolean =>
-                patch._id?.toString() !== patchId.toString()
+              (patch): boolean => patch._id?.toString() !== patchId.toString()
             )
 
             // if the patches that are going to be applied are all existing patches,
@@ -152,10 +154,10 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
 
             // apply patches to `state`
             const state: Record<string, unknown> = {}
-            apply.forEach((patch: PatchData) => {
+            apply.forEach((patch) => {
               // Cast to any for jsonpatch compatibility - the ops structure is correct
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              jsonpatch.applyPatch(state, patch.ops as any, true)
+              applyPatch(state, patch.ops as any, true)
             })
 
             // set new state
@@ -174,10 +176,10 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
   // create patch model, enable static model access via `Patches` and
   // instance method access through an instances `patches` property
   const Patches: Model<PatchData> = createPatchModel(options)
+
   ;(schema.statics as Record<string, unknown>).Patches = Patches
-  schema.virtual('patches').get(function (
-    this: PatchHistoryDocument
-  ): Model<PatchData> {
+
+  schema.virtual('patches').get(function () {
     return Patches
   })
 
@@ -222,26 +224,16 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
     queryOptions: Record<string, unknown> = {}
   ): Promise<void> {
     const { _id: ref } = document
-    const compareResult = jsonpatch.compare(
+    const compareResult = compare(
       document._original || {},
       toJSON(document.data())
     )
-    let ops: PatchOperation[] = compareResult.map((op) => {
-      const patchOp: PatchOperation = {
-        op: op.op as PatchOperation['op'],
-        path: op.path
-      }
-      if ('value' in op) {
-        patchOp.value = op.value
-      }
-      if ('from' in op) {
-        patchOp.from = op.from
-      }
-      return patchOp
+    let ops = compareResult.map((op) => {
+      return { ...op } as PatchOperation
     })
 
     if (options.excludes.length > 0) {
-      ops = ops.filter((op: PatchOperation): boolean => {
+      ops = ops.filter((op): boolean => {
         const pathArray: string[] = getArrayFromPath(op.path)
         return (
           !options.excludes.some((exclude: string[]): boolean =>
@@ -261,7 +253,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
 
     // track original values if enabled
     if (options.trackOriginalValue) {
-      ops.forEach((entry: PatchOperation) => {
+      ops.forEach((entry) => {
         const path: string = tail(entry.path.split('/')).join('.')
         entry.originalValue = get(
           document.isNew ? {} : document._original,
@@ -384,6 +376,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
 
     if (doc) {
       (doc as unknown as PatchHistoryDocument)._original = this._original
+
       await createPatch(doc as unknown as PatchHistoryDocument, this.options)
     }
   }
@@ -452,6 +445,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
       docs.map((doc: Document, i: number) => {
         (doc as unknown as PatchHistoryDocument)._original =
           this._originals?.[i]
+
         return createPatch(doc as unknown as PatchHistoryDocument, this.options)
       })
     )

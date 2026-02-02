@@ -62,6 +62,14 @@ export const deepRemovePath = (
   )
 
   if (isPathContained(operationPath, excludePath)) {
+    if (
+      !('value' in patch) ||
+      patch.value === null ||
+      typeof patch.value !== 'object'
+    ) {
+      return true
+    }
+
     let value = patch.value as Record<string, unknown> | unknown[] | undefined
 
     // because the paths overlap start at patchPath.length

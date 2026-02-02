@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { map } from 'lodash'
+//import { map } from 'lodash'
 import mongoose, { Document, Model, Schema, Types } from 'mongoose'
 import patchHistory, { PatchHistoryOptions, RollbackError } from '../src'
 
@@ -115,7 +115,6 @@ interface PersonModel extends Model<PersonDocument> {
 }
 
 describe('mongoose-patch-history', () => {
-  const ObjectId = mongoose.Types.ObjectId
   const CommentSchema = new Schema<CommentDocument>({ text: String }).plugin(
     patchHistory,
     {
@@ -152,10 +151,7 @@ describe('mongoose-patch-history', () => {
   ).plugin(patchHistory, {
     mongoose: mongoose,
     name: 'postPatches',
-    transforms: [
-      (name: string): string => name.toLowerCase(),
-      (): string => 'post_history'
-    ],
+    transforms: [(name) => name.toLowerCase(), () => 'post_history'],
     includes: {
       version: { type: Number, from: '__v' },
       reason: { type: String, from: '__reason' },
@@ -321,7 +317,7 @@ describe('mongoose-patch-history', () => {
           .then(() =>
             Comment.create({
               text: 'wat',
-              user: new ObjectId()
+              user: new Types.ObjectId()
             })
           )
           .then((comment) => comment.patches.find({ ref: comment._id }))
@@ -860,7 +856,7 @@ describe('mongoose-patch-history', () => {
     it('with unknown id is rejected', (done) => {
       Post.create({ title: 'version 1' }).then((post) => {
         return post
-          .rollback(new ObjectId())
+          .rollback(new Types.ObjectId())
           .then(() => {
             done()
           })
@@ -893,20 +889,20 @@ describe('mongoose-patch-history', () => {
     })
 
     it('adds a new patch and updates the document', (done) => {
-      Comment.create({ text: 'comm 1', user: new ObjectId() })
+      Comment.create({ text: 'comm 1', user: new Types.ObjectId() })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
           if (!c) {
             throw new Error('Comment not found')
           }
-          return c.set({ text: 'comm 2', user: new ObjectId() }).save()
+          return c.set({ text: 'comm 2', user: new Types.ObjectId() }).save()
         })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
           if (!c) {
             throw new Error('Comment not found')
           }
-          return c.set({ text: 'comm 3', user: new ObjectId() }).save()
+          return c.set({ text: 'comm 3', user: new Types.ObjectId() }).save()
         })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
@@ -916,7 +912,7 @@ describe('mongoose-patch-history', () => {
           return Promise.all([c, c.patches.find({ ref: c._id })])
         })
         .then(([c, patches]) =>
-          c.rollback(patches[1]._id, { user: new ObjectId() })
+          c.rollback(patches[1]._id, { user: new Types.ObjectId() })
         )
         .then((c) => {
           assert.equal(c.text, 'comm 2')
@@ -928,20 +924,20 @@ describe('mongoose-patch-history', () => {
     })
 
     it("updates but doesn't save the document", (done) => {
-      Comment.create({ text: 'comm 1', user: new ObjectId() })
+      Comment.create({ text: 'comm 1', user: new Types.ObjectId() })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
           if (!c) {
             throw new Error('Comment not found')
           }
-          return c.set({ text: 'comm 2', user: new ObjectId() }).save()
+          return c.set({ text: 'comm 2', user: new Types.ObjectId() }).save()
         })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
           if (!c) {
             throw new Error('Comment not found')
           }
-          return c.set({ text: 'comm 3', user: new ObjectId() }).save()
+          return c.set({ text: 'comm 3', user: new Types.ObjectId() }).save()
         })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
@@ -951,7 +947,7 @@ describe('mongoose-patch-history', () => {
           return Promise.all([c, c.patches.find({ ref: c._id })])
         })
         .then(([c, patches]) =>
-          c.rollback(patches[1]._id, { user: new ObjectId() }, false)
+          c.rollback(patches[1]._id, { user: new Types.ObjectId() }, false)
         )
         .then((c) => {
           assert.equal(c.text, 'comm 2')
@@ -980,7 +976,7 @@ describe('mongoose-patch-history', () => {
         db.listCollections()
           .toArray()
           .then((collections) => {
-            resolve(map(collections, 'name') as string[])
+            resolve(collections.map((c) => c.name))
           })
           .catch(reject)
       })
