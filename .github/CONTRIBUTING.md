@@ -51,7 +51,7 @@ Enhancement suggestions are tracked as [GitHub issues](https://guides.github.com
 ## Pull Requests
 
 - Do not include issue numbers in the PR title
-- Change the files in `src` and test if it compiles to `lib` by running `npm run build`
+- Before opening a pull request, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
 - Add tests for new functionality
 - End all files with a newline
 - Place requires in the following order:

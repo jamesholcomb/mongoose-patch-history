@@ -15,7 +15,6 @@ export const createPatchModel = (
     def[name] = omit(type, 'from') as SchemaDefinitionProperty
   })
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const PatchSchema = new Schema<PatchData>(def as any)
 
   return options.mongoose.model<PatchData>(

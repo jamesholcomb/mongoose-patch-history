@@ -155,9 +155,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
             // apply patches to `state`
             const state: Record<string, unknown> = {}
             apply.forEach((patch) => {
-              // Cast to any for jsonpatch compatibility - the ops structure is correct
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              applyPatch(state, patch.ops as any, true)
+              applyPatch(state, patch.ops, true)
             })
 
             // set new state
@@ -375,7 +373,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
     const doc = await this.model.findOne(conditions).session(session || null)
 
     if (doc) {
-      (doc as unknown as PatchHistoryDocument)._original = this._original
+      ;(doc as unknown as PatchHistoryDocument)._original = this._original
 
       await createPatch(doc as unknown as PatchHistoryDocument, this.options)
     }
@@ -443,7 +441,7 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
 
     await Promise.all(
       docs.map((doc: Document, i: number) => {
-        (doc as unknown as PatchHistoryDocument)._original =
+        ;(doc as unknown as PatchHistoryDocument)._original =
           this._originals?.[i]
 
         return createPatch(doc as unknown as PatchHistoryDocument, this.options)

@@ -97,8 +97,7 @@ export const deepRemovePath = (
         return true
       }
       value = (value as Record<string, unknown>)?.[excludePath[i]] as
-        | Record<string, unknown>
-        | undefined
+        Record<string, unknown> | undefined
 
       if (typeof value === 'undefined') {
         return true
