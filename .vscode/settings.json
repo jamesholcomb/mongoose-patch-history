@@ -1,12 +1,19 @@
 {
   "editor.formatOnSave": true,
-  "prettier.singleQuote": true,
-  "prettier.trailingComma": "es5",
-  "prettier.semi": false,
+  "editor.formatOnSaveMode": "file",
+  "[javascript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
   "search.exclude": {
     "package-lock.json": true
   },
   "chat.defaultConfiguration": {
     "approvals": "allowAll"
-  }
+  },
+  "js/ts.tsdk.path": "node_modules/typescript",
+  "oxc.enable.oxlint": true,
+  "oxc.enable": false
 }

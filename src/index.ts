@@ -8,12 +8,11 @@ import {
   merge,
   snakeCase,
   tail
-} from 'lodash'
+} from 'lodash-es'
 import { Document, Model, Query, Schema, Types } from 'mongoose'
-import { inherits } from 'util'
 
-import { createPatchModel } from './PatchModel'
-import {
+import { createPatchModel } from './PatchModel.js'
+import type {
   PatchData,
   PatchDataInput,
   PatchHistoryDocument,
@@ -22,20 +21,20 @@ import {
   ResolvedOptions,
   SchemaInclude,
   UpdateQueryContext
-} from './types'
+} from './types.js'
 import {
   deepRemovePath,
   getArrayFromPath,
   isPathContained,
   mergeQueryConditionsWithUpdate,
   toJSON
-} from './utils'
+} from './utils.js'
 
 // Re-export jsonpatch
-export { applyPatch, compare } from 'fast-json-patch'
+export { applyPatch, compare }
 
 // Re-export types
-export * from './types'
+export * from './types.js'
 
 // Error Class
 export class RollbackError extends Error {
@@ -45,8 +44,6 @@ export class RollbackError extends Error {
     Error.captureStackTrace(this, this.constructor)
   }
 }
-
-inherits(RollbackError, Error)
 
 export const defaultOptions = {
   includes: {},
@@ -174,7 +171,6 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
   // create patch model, enable static model access via `Patches` and
   // instance method access through an instances `patches` property
   const Patches: Model<PatchData> = createPatchModel(options)
-
   ;(schema.statics as Record<string, unknown>).Patches = Patches
 
   schema.virtual('patches').get(function () {

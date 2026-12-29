@@ -1,7 +1,26 @@
-import assert from 'assert'
-//import { map } from 'lodash'
-import mongoose, { Document, Model, Schema, Types } from 'mongoose'
-import patchHistory, { PatchHistoryOptions, RollbackError } from '../src'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import { Schema, Types } from 'mongoose'
+import type { Document, Model } from 'mongoose'
+import { afterAll as after, beforeAll as before, describe, it } from 'vitest'
+import patchHistory, { RollbackError } from '../src/index.js'
+import type { PatchHistoryOptions } from '../src/index.js'
+
+type DoneCallback = (error?: unknown) => void
+
+const runWithCallback = (
+  callback: (done: DoneCallback) => void
+): Promise<void> =>
+  new Promise((resolve, reject) => {
+    callback((error) => (error ? reject(error) : resolve()))
+  })
+
+const itCallback = (
+  name: string,
+  callback: (done: DoneCallback) => void
+): void => {
+  it(name, () => runWithCallback(callback))
+}
 
 // Type definitions for test models
 interface CommentDocument extends Document {
@@ -218,39 +237,34 @@ describe('mongoose-patch-history', () => {
     PricePool: PricePoolModel,
     Exclude: ExcludeModel
 
-  before((done) => {
-    mongoose
-      .connect(
+  before(async () => {
+    const { connection } = await mongoose.connect(
+      process.env.MONGODB_URI ??
         'mongodb://root:root@localhost:27017/mongoose-patch-history?&authSource=admin&directConnection=true'
-      )
-      .then(({ connection }) => {
-        if (!connection.db) {
-          throw new Error('Database connection not established')
-        }
-        connection.db
-          .dropDatabase()
-          .then(() => {
-            Comment = mongoose.model<CommentDocument, CommentModel>(
-              'Comment',
-              CommentSchema
-            )
-            Post = mongoose.model<PostDocument, PostModel>('Post', PostSchema)
-            User = mongoose.model<Document>('User', new Schema({}))
-            PricePool = mongoose.model<PricePoolDocument, PricePoolModel>(
-              'PricePool',
-              PricePoolSchema
-            )
-            Exclude = mongoose.model<ExcludeDocument, ExcludeModel>(
-              'Exclude',
-              ExcludeSchema
-            )
-          })
-          .finally(() => done())
-      })
+    )
+    if (!connection.db) {
+      throw new Error('Database connection not established')
+    }
+    await connection.db.dropDatabase()
+
+    Comment = mongoose.model<CommentDocument, CommentModel>(
+      'Comment',
+      CommentSchema
+    )
+    Post = mongoose.model<PostDocument, PostModel>('Post', PostSchema)
+    User = mongoose.model<Document>('User', new Schema({}))
+    PricePool = mongoose.model<PricePoolDocument, PricePoolModel>(
+      'PricePool',
+      PricePoolSchema
+    )
+    Exclude = mongoose.model<ExcludeDocument, ExcludeModel>(
+      'Exclude',
+      ExcludeSchema
+    )
   })
 
-  after((done) => {
-    mongoose.connection.close().then(() => done())
+  after(async () => {
+    await mongoose.connection.close()
   })
 
   describe('initialization', () => {
@@ -297,7 +311,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('saving a new document', () => {
-    it('adds a patch', (done) => {
+    itCallback('adds a patch', (done) => {
       Promise.all([
         // without referenced user
         Post.create({ title: 'foo' })
@@ -334,7 +348,7 @@ describe('mongoose-patch-history', () => {
     })
 
     describe('with exclude options', () => {
-      it('adds a patch containing no excluded properties', (done) => {
+      itCallback('adds a patch containing no excluded properties', (done) => {
         Exclude.create({
           name: 'exclude1',
           hidden: 'hidden',
@@ -380,7 +394,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('saving an existing document', () => {
-    it('with changes: adds a patch', (done) => {
+    itCallback('with changes: adds a patch', (done) => {
       Post.findOne({ title: 'foo' })
         .then((post) => {
           if (!post) {
@@ -407,7 +421,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('without changes: does not add a patch', (done) => {
+    itCallback('without changes: does not add a patch', (done) => {
       Post.create({ title: 'baz' })
         .then((post) => post.save())
         .then((post) => post.patches.find({ ref: post._id }))
@@ -418,37 +432,40 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('with changes covered by exclude: does not add a patch', (done) => {
-      Exclude.findOne({ name: 'exclude1' })
-        .then((exclude) => {
-          if (!exclude) {
-            throw new Error('Exclude not found')
-          }
-          if (exclude.object) {
-            exclude.object.hiddenProperty = 'test'
-          }
-          if (exclude.array && exclude.array[0]) {
-            exclude.array[0].hiddenProperty = 'test'
-          }
-          return exclude.save()
-        })
-        .then((exclude) => exclude.patches.find({ ref: exclude._id }))
-        .then((patches) => {
-          assert.equal(patches.length, 1)
-        })
-        .then(() => done())
-        .catch(done)
-    })
+    itCallback(
+      'with changes covered by exclude: does not add a patch',
+      (done) => {
+        Exclude.findOne({ name: 'exclude1' })
+          .then((exclude) => {
+            if (!exclude) {
+              throw new Error('Exclude not found')
+            }
+            if (exclude.object) {
+              exclude.object.hiddenProperty = 'test'
+            }
+            if (exclude.array && exclude.array[0]) {
+              exclude.array[0].hiddenProperty = 'test'
+            }
+            return exclude.save()
+          })
+          .then((exclude) => exclude.patches.find({ ref: exclude._id }))
+          .then((patches) => {
+            assert.equal(patches.length, 1)
+          })
+          .then(() => done())
+          .catch(done)
+      }
+    )
   })
 
   describe('updating a document via findOneAndUpdate()', () => {
-    it('upserts a new document', (done) => {
+    itCallback('upserts a new document', (done) => {
       Post.findOneAndUpdate(
         { title: 'doesNotExist' },
         { title: 'findOneAndUpdate' },
         {
           upsert: true,
-          new: true
+          returnDocument: 'after'
         }
       )
         .then(() => Post.findOne({ title: 'findOneAndUpdate' }))
@@ -472,7 +489,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('with changes: adds a patch', (done) => {
+    itCallback('with changes: adds a patch', (done) => {
       Post.create({ title: 'findOneAndUpdate1' })
         .then((post) =>
           Post.findOneAndUpdate(
@@ -502,7 +519,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('without changes: does not add a patch', (done) => {
+    itCallback('without changes: does not add a patch', (done) => {
       Post.findOneAndUpdate({ title: 'baz' }, {})
         .then((post) => {
           if (!post) {
@@ -524,10 +541,14 @@ describe('mongoose-patch-history', () => {
         .catch((e: Error) => assert.fail(e.message))
     })
 
-    it('with options: { new: true }', async (): Promise<void> => {
-      const title = 'findOneAndUpdateNewTrue'
+    it("with options: { returnDocument: 'after' }", async (): Promise<void> => {
+      const title = 'findOneAndUpdateReturnDocumentAfter'
       await Post.create({ title })
-      await Post.findOneAndUpdate({ title }, { title: 'baz' }, { new: true })
+      await Post.findOneAndUpdate(
+        { title },
+        { title: 'baz' },
+        { returnDocument: 'after' }
+      )
         .then((post) => {
           if (!post) {
             throw new Error('Post not found')
@@ -561,7 +582,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('updating a document via updateOne()', () => {
-    it('with changes: adds a patch', (done) => {
+    itCallback('with changes: adds a patch', (done) => {
       Post.create({ title: 'updateOne1' })
         .then((post) =>
           Post.updateOne({ _id: post._id }, { title: 'updateOne2' })
@@ -586,7 +607,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('without changes: does not add a patch', (done) => {
+    itCallback('without changes: does not add a patch', (done) => {
       Post.updateOne({ title: 'baz' }, {})
         .then(() => Post.findOne({ title: 'baz' }))
         .then((post) => {
@@ -602,7 +623,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('handles array filters', (done) => {
+    itCallback('handles array filters', (done) => {
       PricePool.create({
         name: 'test',
         prices: [
@@ -627,7 +648,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('updating a document via updateMany()', () => {
-    it('with changes: adds a patch', (done) => {
+    itCallback('with changes: adds a patch', (done) => {
       Post.create({ title: 'updateMany1' })
         .then((post) =>
           Post.updateMany({ _id: post._id }, { title: 'updateMany2' })
@@ -652,7 +673,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('without changes: does not add a patch', (done) => {
+    itCallback('without changes: does not add a patch', (done) => {
       Post.updateMany({ title: 'baz' }, {})
         .then(() => Post.find({ title: 'baz' }))
         .then((posts) => {
@@ -668,7 +689,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('handles the $push operator', (done) => {
+    itCallback('handles the $push operator', (done) => {
       Post.create({ title: 'tagged1', tags: ['match'] })
         .then((post) =>
           Post.updateMany(
@@ -695,7 +716,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('handles the $pull operator', (done) => {
+    itCallback('handles the $pull operator', (done) => {
       Post.create({ title: 'tagged2', tags: ['match'] })
         .then(() =>
           // Remove the 'match' tag from all posts tagged with 'match'
@@ -725,7 +746,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('upsert a document', () => {
-    it('with changes: adds a patch', (done) => {
+    itCallback('with changes: adds a patch', (done) => {
       Post.updateMany(
         { title: 'upsert0' },
         { title: 'upsert1' },
@@ -752,7 +773,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('without changes: does not add a patch', (done) => {
+    itCallback('without changes: does not add a patch', (done) => {
       Post.updateMany(
         { title: 'upsert1' },
         { title: 'upsert1' },
@@ -772,7 +793,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('with updateMany: adds a patch', (done) => {
+    itCallback('with updateMany: adds a patch', (done) => {
       Post.updateMany(
         { title: 'upsert2' },
         { title: 'upsert3' },
@@ -794,19 +815,22 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('update with multi', () => {
-    it('should not throw "TypeError: Cannot set property _original of null" error if doc does not exist', (done) => {
-      Post.updateMany(
-        { title: { $in: ['foo_bar'] } },
-        { title: 'bar_foo' },
-        { upsert: false }
-      )
-        .then(() => done())
-        .catch(done)
-    })
+    itCallback(
+      'should not throw "TypeError: Cannot set property _original of null" error if doc does not exist',
+      (done) => {
+        Post.updateMany(
+          { title: { $in: ['foo_bar'] } },
+          { title: 'bar_foo' },
+          { upsert: false }
+        )
+          .then(() => done())
+          .catch(done)
+      }
+    )
   })
 
   describe('removing a document', () => {
-    it('removes all patches', (done) => {
+    itCallback('removes all patches', (done) => {
       Post.findOne({ title: 'bar' })
         .then((post) => {
           if (!post) {
@@ -821,22 +845,25 @@ describe('mongoose-patch-history', () => {
         .then(done)
         .catch(done)
     })
-    it("doesn't remove patches when `removePatches` is false", (done) => {
-      Comment.findOne({ text: 'wat' })
-        .then((comment) => {
-          if (!comment) {
-            throw new Error('Comment not found')
-          }
-          return comment.deleteOne().then(() => comment)
-        })
-        .then((comment) => comment.patches.find({ ref: comment._id }))
-        .then((patches) => {
-          assert.equal(patches.length, 1)
-        })
-        .then(done)
-        .catch(done)
-    })
-    it('removes all patches via findOneAndDelete()', (done) => {
+    itCallback(
+      "doesn't remove patches when `removePatches` is false",
+      (done) => {
+        Comment.findOne({ text: 'wat' })
+          .then((comment) => {
+            if (!comment) {
+              throw new Error('Comment not found')
+            }
+            return comment.deleteOne().then(() => comment)
+          })
+          .then((comment) => comment.patches.find({ ref: comment._id }))
+          .then((patches) => {
+            assert.equal(patches.length, 1)
+          })
+          .then(done)
+          .catch(done)
+      }
+    )
+    itCallback('removes all patches via findOneAndDelete()', (done) => {
       Post.create({ title: 'findOneAndDelete1' })
         .then((post) => Post.findOneAndDelete({ _id: post._id }))
         .then((post) => {
@@ -853,7 +880,7 @@ describe('mongoose-patch-history', () => {
     })
   })
   describe('rollback', () => {
-    it('with unknown id is rejected', (done) => {
+    itCallback('with unknown id is rejected', (done) => {
       Post.create({ title: 'version 1' }).then((post) => {
         return post
           .rollback(new Types.ObjectId())
@@ -867,7 +894,7 @@ describe('mongoose-patch-history', () => {
       })
     })
 
-    it('to latest patch is rejected', (done) => {
+    itCallback('to latest patch is rejected', (done) => {
       Post.create({ title: 'version 1' })
         .then((post) =>
           Promise.all([post, post.patches.findOne({ ref: post._id })])
@@ -888,7 +915,7 @@ describe('mongoose-patch-history', () => {
         })
     })
 
-    it('adds a new patch and updates the document', (done) => {
+    itCallback('adds a new patch and updates the document', (done) => {
       Comment.create({ text: 'comm 1', user: new Types.ObjectId() })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
@@ -923,7 +950,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it("updates but doesn't save the document", (done) => {
+    itCallback("updates but doesn't save the document", (done) => {
       Comment.create({ text: 'comm 1', user: new Types.ObjectId() })
         .then((c) => Comment.findOne({ _id: c._id }))
         .then((c) => {
@@ -982,7 +1009,7 @@ describe('mongoose-patch-history', () => {
       })
     }
 
-    it('pascalize for model and decamelize for collection', (done) => {
+    itCallback('pascalize for model and decamelize for collection', (done) => {
       Promise.all([
         () => assert(!!~mongoose.modelNames().indexOf('CommentPatches')),
         getCollectionNames().then((names) => {
@@ -993,7 +1020,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('uses `transform` option when set', (done) => {
+    itCallback('uses `transform` option when set', (done) => {
       Promise.all([
         () => assert(!!~mongoose.modelNames().indexOf('postPatches')),
         getCollectionNames().then((names) => {
@@ -1006,7 +1033,7 @@ describe('mongoose-patch-history', () => {
   })
 
   describe('timestamps', () => {
-    it('creates doc and sets mongoose timestamp fields', (done) => {
+    itCallback('creates doc and sets mongoose timestamp fields', (done) => {
       Post.create({ title: 'ts1' })
         .then((post) =>
           post.patches
@@ -1028,7 +1055,7 @@ describe('mongoose-patch-history', () => {
         .catch(done)
     })
 
-    it('updates doc and sets mongoose timestamp fields', (done) => {
+    itCallback('updates doc and sets mongoose timestamp fields', (done) => {
       Post.create({ title: 'ts2' })
         .then(({ _id }) =>
           Post.updateOne({ _id }, { $set: { title: 'ts2.1' } })
@@ -1088,7 +1115,7 @@ describe('mongoose-patch-history', () => {
       )
     })
 
-    it('is able to handle ObjectId references correctly', (done) => {
+    itCallback('is able to handle ObjectId references correctly', (done) => {
       Organization.create({ text: 'Home' })
         .then((o1) => Promise.all([o1, Organization.create({ text: 'Work' })]))
         .then(([o1, o2]) =>
@@ -1148,13 +1175,11 @@ describe('mongoose-patch-history', () => {
       )
     })
 
-    after((done) => {
-      Promise.all([Company.deleteMany(), Company.Patches.deleteMany()]).then(
-        () => done()
-      )
+    after(async () => {
+      await Promise.all([Company.deleteMany(), Company.Patches.deleteMany()])
     })
 
-    it('stores the original value in the ops entries', (done) => {
+    itCallback('stores the original value in the ops entries', (done) => {
       Company.create({ name: 'Private' })
         .then((c) => c.set({ name: 'Private 2' }).save())
         .then((c) => c.set({ name: 'Private 3' }).save())

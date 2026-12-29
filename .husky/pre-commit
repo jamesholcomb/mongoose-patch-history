@@ -1,17 +1,7 @@
-echo "Running Prettier..."
-npm run prettier
+set -e
 
-echo "Running ESLint..."
+npm run format:check
 npm run lint
-
-echo "Staging changes from Prettier & ESLint..."
-git add .
-
-echo "Running tests and compiling..."
-if npm run test && npm run build; then
-  echo "Pre-commit checks passed."
-  exit 0
-else
-  echo "Pre-commit checks failed. Commit aborted."
-  exit 1
-fi
+npm run typecheck
+npm test
+npm run build

@@ -1,4 +1,4 @@
-import { PatchOperation } from './types'
+import type { PatchOperation } from './types.js'
 
 const ARRAY_INDEX_WILDCARD = '*'
 
@@ -97,7 +97,8 @@ export const deepRemovePath = (
         return true
       }
       value = (value as Record<string, unknown>)?.[excludePath[i]] as
-        Record<string, unknown> | undefined
+        | Record<string, unknown>
+        | undefined
 
       if (typeof value === 'undefined') {
         return true

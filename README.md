@@ -1,8 +1,10 @@
 <p align="center"><img title="redux-active" src="docs/mongoose-patch-history.png" width="519" style="margin-top:20px;"></p>
 
-[![npm version](https://badge.fury.io/js/mongoose-patch-history.svg)](https://badge.fury.io/js/mongoose-patch-history) [![Build Status](https://travis-ci.org/codepunkt/mongoose-patch-history.svg?branch=master)](https://travis-ci.org/codepunkt/mongoose-patch-history) [![Greenkeeper badge](https://badges.greenkeeper.io/codepunkt/mongoose-patch-history.svg)](https://greenkeeper.io/) [![Known Vulnerabilities](https://snyk.io/test/github/codepunkt/mongoose-patch-history/badge.svg)](https://snyk.io/test/github/codepunkt/mongoose-patch-history:package.json?targetFile=package.json) [![Coverage Status](https://coveralls.io/repos/github/codepunkt/mongoose-patch-history/badge.svg?branch=master)](https://coveralls.io/github/codepunkt/mongoose-patch-history?branch=master)
+[![npm version](https://badge.fury.io/js/mongoose-patch-history.svg)](https://badge.fury.io/js/mongoose-patch-history) [![Build Status](https://github.com/jamesholcomb/mongoose-patch-history/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/jamesholcomb/mongoose-patch-history/actions/workflows/ci.yml) [![Greenkeeper badge](https://badges.greenkeeper.io/codepunkt/mongoose-patch-history.svg)](https://greenkeeper.io/) [![Known Vulnerabilities](https://snyk.io/test/github/codepunkt/mongoose-patch-history/badge.svg)](https://snyk.io/test/github/codepunkt/mongoose-patch-history:package.json?targetFile=package.json) [![Coverage Status](https://coveralls.io/repos/github/codepunkt/mongoose-patch-history/badge.svg?branch=master)](https://coveralls.io/github/codepunkt/mongoose-patch-history?branch=master)
 
 Mongoose Patch History is a mongoose plugin that saves a history of [JSON Patch](http://jsonpatch.com/) operations for all documents belonging to a schema in an associated "patches" collection.
+
+This package is ESM-only, requires Node.js 24 or newer, and supports Mongoose 8 and 9.
 
 ## Installation
 
@@ -15,12 +17,6 @@ To use **mongoose-patch-history** for an existing mongoose schema you can simply
 ```javascript
 import mongoose, { Schema } from 'mongoose'
 import patchHistory from 'mongoose-patch-history'
-
-/* or the following if not running your app with babel:
-const patchHistory = require('mongoose-patch-history').default;
-const mongoose = require('mongoose');
-const Schema = mongoose.Schema;
-*/
 
 const PostSchema = new Schema({
   title: { type: String, required: true },

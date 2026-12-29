@@ -1,6 +1,10 @@
-import { each, omit } from 'lodash'
-import { Model, Schema, SchemaDefinitionProperty } from 'mongoose'
-import { PatchData, ResolvedOptions, SchemaInclude } from './types'
+import each from 'lodash-es/each.js'
+import omit from 'lodash-es/omit.js'
+import mongoose from 'mongoose'
+import type { Model, SchemaDefinitionProperty } from 'mongoose'
+import type { PatchData, ResolvedOptions, SchemaInclude } from './types.js'
+
+const { Schema } = mongoose
 
 export const createPatchModel = (
   options: ResolvedOptions

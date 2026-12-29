@@ -1,5 +1,5 @@
-import { Operation } from 'fast-json-patch'
-import {
+import type { Operation } from 'fast-json-patch'
+import type {
   ClientSession,
   Document,
   Model,
