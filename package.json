@@ -72,8 +72,7 @@
     "coverage": "vitest run --coverage",
     "format": "oxfmt --write src test package.json tsconfig.json tsconfig.build.json .oxfmtrc.json .github/workflows/ci.yml",
     "format:check": "oxfmt --check src test package.json tsconfig.json tsconfig.build.json .oxfmtrc.json .github/workflows/ci.yml",
-    "prepublishOnly": "npm run build",
-    "prepare": "husky",
+    "prepare": "npm run build && husky",
     "test": "vitest run"
   },
   "dependencies": {
