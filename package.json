@@ -73,6 +73,7 @@
     "coverage": "vitest run --coverage",
     "format": "oxfmt --write src test package.json tsconfig.json tsconfig.build.json .oxfmtrc.json .github/workflows/ci.yml",
     "format:check": "oxfmt --check src test package.json tsconfig.json tsconfig.build.json .oxfmtrc.json .github/workflows/ci.yml",
+    "preversion": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "prepare": "npm run build && husky",
     "test": "vitest run"
   },

@@ -293,3 +293,21 @@ This will exclude the given properties and _all nested_ paths. Excluding `/` how
   The `ARRAY_WILDCARD` `*` matches every array element.
 
 If there are any bugs experienced with the `excludes` feature please write an issue so we can fix it!
+
+## Releasing
+
+Run `npm version` with the desired version increment or exact version:
+
+```sh
+npm version patch
+```
+
+Before changing the version, npm runs the `preversion` checks: formatting, lint, type checking, tests, and build. If any check fails, the version is not changed. On success, npm creates a version commit and a `v`-prefixed Git tag.
+
+Push the release branch and its version tag to `origin`:
+
+```sh
+git push --follow-tags
+```
+
+Replace `<branch>` with the branch containing the release commit. Pushing the tag triggers the GitHub release workflow.
