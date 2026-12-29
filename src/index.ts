@@ -460,4 +460,14 @@ export default function patchHistory(
   )
 }
 
+// Keep this list in sync with the named exports and the `module.exports`
+// export below for CommonJS compat
+Object.assign(patchHistory, {
+  applyPatch,
+  compare,
+  RollbackError,
+  defaultOptions,
+  default: patchHistory
+})
+
 export { patchHistory as 'module.exports' }

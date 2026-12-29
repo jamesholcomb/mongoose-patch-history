@@ -4,7 +4,7 @@
 
 Mongoose Patch History is a mongoose plugin that saves a history of [JSON Patch](http://jsonpatch.com/) operations for all documents belonging to a schema in an associated "patches" collection.
 
-This package requires Node.js 24 or newer and supports Mongoose 8 and 9. It supports ESM imports and CommonJS `require()`; CommonJS consumers receive the plugin function directly.
+This package requires Node.js 24 or newer and supports Mongoose 8 and 9. It supports ESM imports and CommonJS `require()`; CommonJS consumers receive the plugin function directly, with all named exports available as properties on it.
 
 ## Installation
 
