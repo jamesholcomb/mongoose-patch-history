@@ -56,7 +56,10 @@ export const defaultOptions = {
   trackOriginalValue: false
 }
 
-export default function (schema: Schema, opts: PatchHistoryOptions): void {
+export default function patchHistory(
+  schema: Schema,
+  opts: PatchHistoryOptions
+): void {
   // Build resolved options
   const options: ResolvedOptions = {
     mongoose: opts.mongoose,
@@ -456,3 +459,5 @@ export default function (schema: Schema, opts: PatchHistoryOptions): void {
     }
   )
 }
+
+export { patchHistory as 'module.exports' }
